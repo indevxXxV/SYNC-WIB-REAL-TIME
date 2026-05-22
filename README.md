@@ -61,7 +61,7 @@ LoadWIBOffset();
     new server_h, server_m, server_s;
     gettime(server_h, server_m, server_s);
 
-    // Hitung selisih offset: berapa yang harus ditambah ke jam server biar jadi WIB
+    
     new new_offset = (jakarta_hour - server_h + 24) % 24;
 
     SaveWIBOffset(new_offset);
