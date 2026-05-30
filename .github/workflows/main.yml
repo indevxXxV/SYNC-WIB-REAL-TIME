@@ -1,0 +1,96 @@
+name: Build VS Code Clone APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:  
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repo
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Download Monaco Editor
+      run: |
+        BASE="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs"
+        DEST="app/src/main/assets/editor/vs"
+        
+        mkdir -p "$DEST/editor"
+        mkdir -p "$DEST/base/worker"
+        
+        echo "Downloading Monaco..."
+        curl -fL "$BASE/loader.js"                    -o "$DEST/loader.js"
+        curl -fL "$BASE/editor/editor.main.js"        -o "$DEST/editor/editor.main.js"
+        curl -fL "$BASE/editor/editor.main.css"       -o "$DEST/editor/editor.main.css"
+        curl -fL "$BASE/editor/editor.main.nls.js"    -o "$DEST/editor/editor.main.nls.js"
+        curl -fL "$BASE/base/worker/workerMain.js"    -o "$DEST/base/worker/workerMain.js"
+        
+        echo "Monaco downloaded:"
+        du -sh "$DEST"
+
+    - name: Download Codicon Font
+      run: |
+        DEST="app/src/main/assets/editor"
+        curl -fL "https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.css" \
+          -o "$DEST/codicon.css"
+        curl -fL "https://cdn.jsdelivr.net/npm/@vscode/codicons@0.0.36/dist/codicon.ttf" \
+          -o "$DEST/codicon.ttf"
+        echo "Codicon downloaded: $(du -sh $DEST/codicon.ttf)"
+
+    - name: Download VSCode Logo
+      run: |
+        DEST="app/src/main/assets/editor"
+        curl -fL "https://code.visualstudio.com/assets/images/code-stable.png" \
+          -o "$DEST/vscode-logo.png" || \
+        curl -fL "https://raw.githubusercontent.com/microsoft/vscode/main/resources/linux/code.png" \
+          -o "$DEST/vscode-logo.png" || \
+        echo "Logo download failed, using placeholder"
+        
+        # Buat placeholder kalau semua gagal
+        if [ ! -f "$DEST/vscode-logo.png" ]; then
+          python3 -c "
+import base64, struct, zlib
+# 1x1 blue PNG
+def make_png(r,g,b):
+    def chunk(name, data):
+        c = zlib.crc32(name+data) & 0xffffffff
+        return struct.pack('>I',len(data))+name+data+struct.pack('>I',c)
+    ihdr = struct.pack('>IIBBBBB',64,64,8,2,0,0,0)
+    raw = b''.join(b'\x00'+bytes([r,g,b]*64) for _ in range(64))
+    idat = zlib.compress(raw)
+    return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',ihdr)+chunk(b'IDAT',idat)+chunk(b'IEND',b'')
+with open('$DEST/vscode-logo.png','wb') as f:
+    f.write(make_png(0,120,212))
+"
+        fi
+
+    - name: Setup Gradle
+      uses: gradle/gradle-build-action@v3
+
+    - name: Make gradlew executable
+      run: chmod +x gradlew
+
+    - name: Build Debug APK
+      run: ./gradlew assembleDebug --no-daemon
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: VSCodeClone-debug
+        path: app/build/outputs/apk/debug/app-debug.apk
+        retention-days: 30
+
+    - name: Show APK info
+      run: |
+        APK="app/build/outputs/apk/debug/app-debug.apk"
+        echo "APK size: $(du -sh $APK)"
+        echo "Build SUKSES! Download APK dari tab Artifacts di atas."
