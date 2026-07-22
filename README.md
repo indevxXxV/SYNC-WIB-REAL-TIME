@@ -48,7 +48,8 @@ stock SaveWIBOffset(offset)
 panggil di OnGamemodeInit 
 LoadWIBOffset();
 	SetWeather(WorldWeather);
-  ini cmd nya
+
+  ## ini cmd nya
   YCMD:setjam(playerid, params[], help)
 {
     if(AccountData[playerid][pAdmin] < 5)
