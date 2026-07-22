@@ -50,7 +50,8 @@ LoadWIBOffset();
 	SetWeather(WorldWeather);
 
   ## ini cmd nya
-  ```YCMD:setjam(playerid, params[], help)
+
+  ``YCMD:setjam(playerid, params[], help)
 {
     if(AccountData[playerid][pAdmin] < 5)
         return PermissionError(playerid);
@@ -80,6 +81,6 @@ LoadWIBOffset();
 
     SendStaffMessage(Y_LIGHTRED, "AdmCmd: %s Tangerang server time to Jakarta hour %d (offset: +%d).", AccountData[playerid][pAdminname], jakarta_hour, new_offset);
     return 1;
-}```
+}``
 
 NOTE : semoga bermanfaat
